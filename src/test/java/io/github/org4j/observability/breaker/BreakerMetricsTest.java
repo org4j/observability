@@ -3,6 +3,7 @@ package io.github.org4j.observability.breaker;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.org4j.breaker.Breaker;
+import io.github.org4j.breaker.BreakerConfig;
 import io.github.org4j.breaker.BreakerConstants;
 import io.github.org4j.observability.ObservabilityAutoConfiguration;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -19,8 +20,8 @@ class BreakerMetricsTest {
 
   @Test
   void bindsAllBreakerBeansToMeterRegistryOnStartup() {
-    var breaker1 = new Breaker("payment-rail", 3, Duration.ofSeconds(10));
-    var breaker2 = new Breaker("notification-service", 5, Duration.ofSeconds(30));
+    Breaker breaker1 = BreakerConfig.of("payment-rail", 3, Duration.ofSeconds(10)).create();
+    Breaker breaker2 = BreakerConfig.of("notification-service", 5, Duration.ofSeconds(30)).create();
     var registry = new SimpleMeterRegistry();
 
     var factory =
@@ -70,7 +71,9 @@ class BreakerMetricsTest {
         .withConfiguration(AutoConfigurations.of(ObservabilityAutoConfiguration.class))
         .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
         .withBean(
-            "customBreaker", Breaker.class, () -> new Breaker("custom", 4, Duration.ofSeconds(5)))
+            "customBreaker",
+            Breaker.class,
+            () -> BreakerConfig.of("custom", 4, Duration.ofSeconds(5)).create())
         .run(
             context -> {
               assertThat(context).hasSingleBean(BreakerMetrics.class);
